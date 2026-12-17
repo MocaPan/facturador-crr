@@ -7,5 +7,7 @@ export default defineConfig({
   build: {
     outDir: 'dist',
     emptyOutDir: true,
+    target: 'chrome134',
+    minify: 'esbuild',
   },
 });

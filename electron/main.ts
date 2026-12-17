@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, ipcMain } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, Menu } from 'electron';
 import { autoUpdater } from 'electron-updater';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -19,17 +19,29 @@ async function getDbInstance(): Promise<FacturadorDB> {
 }
 
 function createWindow(): void {
+  const iconPath = app.isPackaged
+    ? path.join(process.resourcesPath, 'build', 'icon.png')
+    : path.join(app.getAppPath(), 'build', 'icon.png');
+
   mainWindow = new BrowserWindow({
     width: 1400,
     height: 920,
     minWidth: 1100,
     minHeight: 750,
+    show: false,
+    autoHideMenuBar: true,
+    backgroundColor: '#e5e7eb',
+    icon: fs.existsSync(iconPath) ? iconPath : undefined,
     title: 'CRR Facturador — Constructora Rojas y Rojas',
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
       nodeIntegration: false,
     },
+  });
+
+  mainWindow.once('ready-to-show', () => {
+    mainWindow?.show();
   });
 
   if (process.env.VITE_DEV_SERVER_URL) {
@@ -39,33 +51,40 @@ function createWindow(): void {
   }
 }
 
-app.whenReady().then(async () => {
-  const database = await getDbInstance();
+app.whenReady().then(() => {
+  Menu.setApplicationMenu(null);
+  const dbPromise = getDbInstance();
   createWindow();
 
   if (app.isPackaged) {
-    autoUpdater.autoDownload = true;
-    autoUpdater.autoInstallOnAppQuit = true;
-    autoUpdater.on('update-downloaded', () => {
-      autoUpdater.quitAndInstall(false, true);
-    });
-    autoUpdater.checkForUpdatesAndNotify();
+    setTimeout(() => {
+      autoUpdater.autoDownload = true;
+      autoUpdater.autoInstallOnAppQuit = true;
+      autoUpdater.on('update-downloaded', () => {
+        autoUpdater.quitAndInstall(false, true);
+      });
+      autoUpdater.checkForUpdatesAndNotify();
+    }, 4000);
   }
 
-  ipcMain.handle('db:get-proximo-consecutivo', (_evt, tipo: string) => {
+  ipcMain.handle('db:get-proximo-consecutivo', async (_evt, tipo: string) => {
+    const database = await dbPromise;
     return database.getProximoConsecutivo(tipo);
   });
 
-  ipcMain.handle('db:get-config', (_evt, clave: string) => {
+  ipcMain.handle('db:get-config', async (_evt, clave: string) => {
+    const database = await dbPromise;
     return database.getConfig(clave);
   });
 
-  ipcMain.handle('db:set-config', (_evt, clave: string, valor: string) => {
+  ipcMain.handle('db:set-config', async (_evt, clave: string, valor: string) => {
+    const database = await dbPromise;
     database.setConfig(clave, valor);
   });
 
   ipcMain.handle('dialog:seleccionar-carpeta', async () => {
     if (!mainWindow) return null;
+    const database = await dbPromise;
     const res = await dialog.showOpenDialog(mainWindow, {
       title: 'Seleccionar carpeta para guardar PDFs',
       properties: ['openDirectory', 'createDirectory'],
@@ -76,16 +95,34 @@ app.whenReady().then(async () => {
     return carpeta;
   });
 
-  ipcMain.handle('db:listar-documentos', (_evt, tipo?: string) => {
+  ipcMain.handle('db:listar-documentos', async (_evt, tipo?: string) => {
+    const database = await dbPromise;
     return database.listarDocumentos(tipo);
   });
 
-  ipcMain.handle('db:anular-documento', (_evt, id: number) => {
+  ipcMain.handle('db:anular-documento', async (_evt, id: number) => {
+    const database = await dbPromise;
     database.anularDocumento(id);
+  });
+
+  ipcMain.handle('db:cambiar-estado-pago', async (_evt, id: number, estado: 'PAGO' | 'NO PAGO') => {
+    const database = await dbPromise;
+    database.cambiarEstadoPago(id, estado);
+  });
+
+  ipcMain.handle('db:eliminar-documento', async (_evt, id: number) => {
+    const database = await dbPromise;
+    database.eliminarDocumento(id);
+  });
+
+  ipcMain.handle('db:reiniciar-historial', async (_evt, tipo: string) => {
+    const database = await dbPromise;
+    database.reiniciarHistorial(tipo);
   });
 
   ipcMain.handle('pdf:emitir-y-exportar', async (_evt, payload) => {
     if (!mainWindow) return { ok: false, error: 'Ventana no disponible' };
+    const database = await dbPromise;
 
     try {
       let rutaDestino = '';
@@ -173,6 +210,6 @@ app.on('window-all-closed', () => {
     db.close();
   }
   if (process.platform !== 'darwin') {
-    app.quit();
+    app.exit(0);
   }
 });

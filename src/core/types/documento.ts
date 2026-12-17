@@ -1,5 +1,5 @@
 export type TipoDocumento = 'BOTADERO' | 'PROFORMA' | 'PROPUESTA';
-export type EstadoDocumento = 'BORRADOR' | 'EMITIDO' | 'ANULADO';
+export type EstadoDocumento = 'BORRADOR' | 'EMITIDO' | 'ANULADO' | 'PAGO' | 'NO PAGO';
 export type Moneda = 'CRC' | 'USD';
 
 export interface LineaCalculable {

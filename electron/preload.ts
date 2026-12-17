@@ -20,6 +20,9 @@ export interface ElectronAPI {
   }) => Promise<{ ok: boolean; consecutivo?: string; rutaPdf?: string; error?: string }>;
   listarDocumentos: (tipo?: string) => Promise<unknown[]>;
   anularDocumento: (id: number) => Promise<void>;
+  cambiarEstadoPago: (id: number, estado: 'PAGO' | 'NO PAGO') => Promise<void>;
+  eliminarDocumento: (id: number) => Promise<void>;
+  reiniciarHistorial: (tipo: string) => Promise<void>;
 }
 
 const api: ElectronAPI = {
@@ -30,6 +33,9 @@ const api: ElectronAPI = {
   emitirYExportarPdf: (payload) => ipcRenderer.invoke('pdf:emitir-y-exportar', payload),
   listarDocumentos: (tipo) => ipcRenderer.invoke('db:listar-documentos', tipo),
   anularDocumento: (id) => ipcRenderer.invoke('db:anular-documento', id),
+  cambiarEstadoPago: (id, estado) => ipcRenderer.invoke('db:cambiar-estado-pago', id, estado),
+  eliminarDocumento: (id) => ipcRenderer.invoke('db:eliminar-documento', id),
+  reiniciarHistorial: (tipo) => ipcRenderer.invoke('db:reiniciar-historial', tipo),
 };
 
 contextBridge.exposeInMainWorld('electronAPI', api);

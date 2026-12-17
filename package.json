@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "tsc && vite build && tsc -p tsconfig.electron.json",
     "dist:win": "npm run build && electron-builder --win",
+    "start:app": "vite --open",
     "electron:dev": "vite",
     "test": "vitest run",
     "lint": "eslint src electron"
@@ -24,7 +25,7 @@
     "@types/react-dom": "^19.0.4",
     "@types/sql.js": "^1.4.9",
     "@vitejs/plugin-react": "^4.3.4",
-    "electron": "^35.0.0",
+    "electron": "^35.7.5",
     "electron-builder": "^26.18.0",
     "eslint": "^9.22.0",
     "prettier": "^3.5.3",
@@ -34,6 +35,8 @@
   "build": {
     "appId": "com.crr.facturador",
     "productName": "CRR Facturador",
+    "asar": false,
+    "icon": "build/icon.png",
     "directories": {
       "output": "release"
     },
@@ -47,6 +50,10 @@
       {
         "from": "database/schema.sql",
         "to": "database/schema.sql"
+      },
+      {
+        "from": "build/icon.png",
+        "to": "build/icon.png"
       }
     ],
     "win": {

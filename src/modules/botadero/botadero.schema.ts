@@ -19,6 +19,8 @@ export const botaderoDocumentoSchema = z.object({
   observaciones: z.string().default(''),
   ivaPorcentaje: z.number().min(0).max(100).default(13),
   moneda: z.enum(['CRC', 'USD']).default('CRC'),
+  convertirDolares: z.boolean().default(false),
+  tipoCambio: z.number().positive().default(515),
   lineas: z.array(botaderoLineaSchema),
 });
 

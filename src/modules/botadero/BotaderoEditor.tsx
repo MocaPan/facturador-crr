@@ -7,26 +7,31 @@ import {
   type BotaderoLinea,
 } from './botadero.schema';
 
+export interface MensajeEstado {
+  tipo: 'ok' | 'error';
+  texto: string;
+}
+
 interface BotaderoEditorProps {
   documento: BotaderoDocumento;
   totales: ResultadoTotales;
-  rutaSalida: string | null;
+  clientesSugeridos: string[];
   exportando: boolean;
-  mensajeEstado: string | null;
+  mensajeEstado: MensajeEstado | null;
   onChangeDocumento: (doc: BotaderoDocumento) => void;
   onAgregarLinea: () => void;
   onEliminarLinea: (id: string) => void;
   onLimpiarFilas: () => void;
   onActualizarLinea: (id: string, campo: keyof BotaderoLinea, valor: string | number) => void;
-  onSeleccionarCarpeta: () => void;
-  onExportarPdf: (elegirUbicacionPuntual: boolean) => void;
+  onExportarPdf: () => void;
   onNuevoReporte: () => void;
+  onAbrirHistorial: () => void;
 }
 
 export const BotaderoEditor: React.FC<BotaderoEditorProps> = ({
   documento,
   totales,
-  rutaSalida,
+  clientesSugeridos,
   exportando,
   mensajeEstado,
   onChangeDocumento,
@@ -34,52 +39,76 @@ export const BotaderoEditor: React.FC<BotaderoEditorProps> = ({
   onEliminarLinea,
   onLimpiarFilas,
   onActualizarLinea,
-  onSeleccionarCarpeta,
   onExportarPdf,
   onNuevoReporte,
+  onAbrirHistorial,
 }) => {
   const totalPaginas = Math.max(1, Math.ceil(documento.lineas.length / FILAS_POR_PAGINA_BOTADERO));
+
+  const sugerenciaCliente = React.useMemo(() => {
+    const q = documento.clienteNombre.trim().toUpperCase();
+    if (!q) return '';
+    return (
+      clientesSugeridos.find(
+        (c) => c.toUpperCase().startsWith(q) && c.toUpperCase() !== q
+      ) ?? ''
+    );
+  }, [documento.clienteNombre, clientesSugeridos]);
+
+  const handleEnterCampo = (
+    e: React.KeyboardEvent<HTMLInputElement>,
+    rowIdx: number,
+    siguienteCampo?: string,
+    esUltimoDeFila = false
+  ) => {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+
+    if (esUltimoDeFila) {
+      if (rowIdx === documento.lineas.length - 1) {
+        onAgregarLinea();
+        window.setTimeout(() => {
+          document.getElementById(`fila-${rowIdx + 1}-fechas`)?.focus();
+        }, 30);
+      } else {
+        document.getElementById(`fila-${rowIdx + 1}-fechas`)?.focus();
+      }
+      return;
+    }
+
+    if (siguienteCampo) {
+      document.getElementById(`fila-${rowIdx}-${siguienteCampo}`)?.focus();
+    }
+  };
 
   return (
     <aside className="editor-pane">
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div>
           <h2 style={{ margin: 0, fontSize: 16 }}>Reporte Recibidor de Tierra</h2>
-          <span style={{ fontSize: 12, color: '#6b7280' }}>Fase 1 &bull; Botadero CRR</span>
+          <span style={{ fontSize: 12, color: '#6b7280' }}>Botadero CRR</span>
         </div>
-        <button type="button" className="btn" onClick={onNuevoReporte}>
-          Nuevo
-        </button>
+        <div style={{ display: 'flex', gap: 6 }}>
+          <button type="button" className="btn" onClick={onAbrirHistorial}>
+            Historial
+          </button>
+          <button type="button" className="btn" onClick={onNuevoReporte}>
+            Nuevo
+          </button>
+        </div>
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
         <div className="field-group">
           <label htmlFor="consecutivo">N° Reporte</label>
-          <div style={{ display: 'flex', gap: 6 }}>
-            <input
-              id="consecutivo"
-              type="text"
-              value={documento.consecutivo}
-              disabled={!documento.consecutivoManual}
-              onChange={(e) =>
-                onChangeDocumento({ ...documento, consecutivo: e.target.value.toUpperCase() })
-              }
-              style={{ flex: 1, background: documento.consecutivoManual ? '#fff' : '#f3f4f6' }}
-            />
-            <button
-              type="button"
-              className="btn"
-              title={documento.consecutivoManual ? 'Bloquear consecutivo' : 'Desbloquear para editar'}
-              onClick={() =>
-                onChangeDocumento({
-                  ...documento,
-                  consecutivoManual: !documento.consecutivoManual,
-                })
-              }
-            >
-              {documento.consecutivoManual ? '🔓' : '🔒'}
-            </button>
-          </div>
+          <input
+            id="consecutivo"
+            type="text"
+            value={documento.consecutivo}
+            readOnly
+            disabled
+            style={{ background: '#f3f4f6', color: '#374151', fontWeight: 700 }}
+          />
         </div>
 
         <div className="field-group">
@@ -111,16 +140,35 @@ export const BotaderoEditor: React.FC<BotaderoEditorProps> = ({
       </div>
 
       <div className="field-group">
-        <label htmlFor="clienteNombre">Cliente / A nombre de</label>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <label htmlFor="clienteNombre">Cliente / A nombre de</label>
+          {sugerenciaCliente && (
+            <span style={{ fontSize: 11, color: '#d97706', fontWeight: 600 }}>
+              Tab → {sugerenciaCliente}
+            </span>
+          )}
+        </div>
         <input
           id="clienteNombre"
           type="text"
+          list="clientes-sugeridos"
           placeholder="Nombre completo o empresa"
           value={documento.clienteNombre}
           onChange={(e) =>
             onChangeDocumento({ ...documento, clienteNombre: e.target.value.toUpperCase() })
           }
+          onKeyDown={(e) => {
+            if (e.key === 'Tab' && sugerenciaCliente) {
+              e.preventDefault();
+              onChangeDocumento({ ...documento, clienteNombre: sugerenciaCliente });
+            }
+          }}
         />
+        <datalist id="clientes-sugeridos">
+          {clientesSugeridos.map((nombre) => (
+            <option key={nombre} value={nombre} />
+          ))}
+        </datalist>
       </div>
 
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
@@ -175,6 +223,7 @@ export const BotaderoEditor: React.FC<BotaderoEditorProps> = ({
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                 <input
+                  id={`fila-${idx}-fechas`}
                   type="text"
                   placeholder="Fechas (ej. 17/12/2026)"
                   value={linea.fechas}
@@ -182,6 +231,7 @@ export const BotaderoEditor: React.FC<BotaderoEditorProps> = ({
                   onBlur={(e) =>
                     onActualizarLinea(linea.id, 'fechas', normalizarFecha(e.target.value))
                   }
+                  onKeyDown={(e) => handleEnterCampo(e, idx, 'boleta')}
                   style={{
                     borderColor:
                       linea.fechas.trim() && !esFechaValida(linea.fechas) ? '#dc2626' : undefined,
@@ -192,26 +242,31 @@ export const BotaderoEditor: React.FC<BotaderoEditorProps> = ({
                 )}
               </div>
               <input
+                id={`fila-${idx}-boleta`}
                 type="text"
                 placeholder="N° Boleta"
                 value={linea.numeroBoleta}
                 onChange={(e) =>
                   onActualizarLinea(linea.id, 'numeroBoleta', e.target.value.toUpperCase())
                 }
+                onKeyDown={(e) => handleEnterCampo(e, idx, 'descripcion')}
               />
             </div>
 
             <input
+              id={`fila-${idx}-descripcion`}
               type="text"
               placeholder="Descripción"
               value={linea.descripcion}
               onChange={(e) =>
                 onActualizarLinea(linea.id, 'descripcion', e.target.value.toUpperCase())
               }
+              onKeyDown={(e) => handleEnterCampo(e, idx, 'cantidad')}
             />
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.4fr', gap: 6 }}>
               <input
+                id={`fila-${idx}-cantidad`}
                 type="number"
                 min={0}
                 step="any"
@@ -220,8 +275,10 @@ export const BotaderoEditor: React.FC<BotaderoEditorProps> = ({
                 onChange={(e) =>
                   onActualizarLinea(linea.id, 'cantidad', parseFloat(e.target.value) || 0)
                 }
+                onKeyDown={(e) => handleEnterCampo(e, idx, 'precio')}
               />
               <input
+                id={`fila-${idx}-precio`}
                 type="number"
                 min={0}
                 step="any"
@@ -230,6 +287,7 @@ export const BotaderoEditor: React.FC<BotaderoEditorProps> = ({
                 onChange={(e) =>
                   onActualizarLinea(linea.id, 'precioUnitario', parseFloat(e.target.value) || 0)
                 }
+                onKeyDown={(e) => handleEnterCampo(e, idx, undefined, true)}
               />
             </div>
           </div>
@@ -282,44 +340,60 @@ export const BotaderoEditor: React.FC<BotaderoEditorProps> = ({
       </div>
 
       <div style={{ borderTop: '1px solid #e5e7eb', paddingTop: 10, display: 'flex', flexDirection: 'column', gap: 8 }}>
-        <div style={{ fontSize: 11, color: '#4b5563', wordBreak: 'break-all' }}>
-          <strong>Carpeta PDF:</strong> {rutaSalida ?? 'No configurada (se pedirá al exportar)'}
-        </div>
-        <button type="button" className="btn" onClick={onSeleccionarCarpeta}>
-          Cambiar carpeta de guardado
+        <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, fontWeight: 600, cursor: 'pointer' }}>
+          <input
+            type="checkbox"
+            checked={documento.convertirDolares}
+            onChange={(e) =>
+              onChangeDocumento({ ...documento, convertirDolares: e.target.checked })
+            }
+          />
+          Conversión a Dólares
+        </label>
+
+        {documento.convertirDolares && (
+          <div className="field-group">
+            <label htmlFor="tipoCambio">Tipo de cambio (₡ por $1)</label>
+            <input
+              id="tipoCambio"
+              type="number"
+              min={1}
+              step="any"
+              value={documento.tipoCambio || ''}
+              onChange={(e) => {
+                const tc = parseFloat(e.target.value) || 0;
+                if (tc > 0) {
+                  localStorage.setItem('crr_tipo_cambio', String(tc));
+                }
+                onChangeDocumento({ ...documento, tipoCambio: tc });
+              }}
+            />
+          </div>
+        )}
+
+        <button
+          type="button"
+          className="btn btn-primary"
+          style={{ width: '100%', justifyContent: 'center', padding: '10px 14px', fontSize: 14 }}
+          disabled={exportando}
+          onClick={onExportarPdf}
+        >
+          {exportando ? 'Generando PDF...' : 'Emitir y Guardar PDF'}
         </button>
-        <div style={{ display: 'grid', gridTemplateColumns: '1.3fr 1fr', gap: 8 }}>
-          <button
-            type="button"
-            className="btn btn-primary"
-            disabled={exportando}
-            onClick={() => onExportarPdf(false)}
-          >
-            {exportando ? 'Exportando...' : 'Emitir y Guardar PDF'}
-          </button>
-          <button
-            type="button"
-            className="btn btn-dark"
-            disabled={exportando}
-            onClick={() => onExportarPdf(true)}
-          >
-            Guardar como…
-          </button>
-        </div>
       </div>
 
       {mensajeEstado && (
         <div
           style={{
-            background: '#ecfdf5',
-            border: '1px solid #10b981',
-            color: '#065f46',
+            background: mensajeEstado.tipo === 'error' ? '#fef2f2' : '#ecfdf5',
+            border: `1px solid ${mensajeEstado.tipo === 'error' ? '#ef4444' : '#10b981'}`,
+            color: mensajeEstado.tipo === 'error' ? '#991b1b' : '#065f46',
             padding: '8px 10px',
             borderRadius: 6,
             fontSize: 12,
           }}
         >
-          {mensajeEstado}
+          {mensajeEstado.texto}
         </div>
       )}
     </aside>

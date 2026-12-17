@@ -24,7 +24,7 @@ function dividirEnPaginas(lineas: BotaderoLinea[]): BotaderoLinea[][] {
   return paginas;
 }
 
-export const BotaderoPreview: React.FC<BotaderoPreviewProps> = ({ documento, totales }) => {
+export const BotaderoPreview: React.FC<BotaderoPreviewProps> = React.memo(({ documento, totales }) => {
   const { dia, mes, anioCorto } = descomponerFechaISO(documento.fechaReporte);
   const paginas = dividirEnPaginas(documento.lineas);
   const totalPaginas = paginas.length;
@@ -128,17 +128,103 @@ export const BotaderoPreview: React.FC<BotaderoPreviewProps> = ({ documento, tot
                   </div>
 
                   <div className="totales-box">
-                    <div className="total-row subtotal">
+                    {documento.convertirDolares && documento.tipoCambio > 0 && (
+                      <div
+                        className="total-row"
+                        style={{
+                          display: 'grid',
+                          gridTemplateColumns: '1fr auto auto',
+                          gap: 10,
+                          background: '#1f2022',
+                          color: '#ffffff',
+                          fontSize: '7.8pt',
+                          padding: '3px 10px',
+                        }}
+                      >
+                        <span />
+                        <span style={{ textAlign: 'right', minWidth: 74 }}>COLONES</span>
+                        <span
+                          style={{
+                            borderLeft: '1px solid #3f4246',
+                            paddingLeft: 10,
+                            minWidth: 74,
+                            textAlign: 'right',
+                          }}
+                        >
+                          DÓLARES
+                        </span>
+                      </div>
+                    )}
+                    <div
+                      className="total-row subtotal"
+                      style={
+                        documento.convertirDolares && documento.tipoCambio > 0
+                          ? { display: 'grid', gridTemplateColumns: '1fr auto auto', gap: 10 }
+                          : undefined
+                      }
+                    >
                       <span>SUBTOTAL:</span>
                       <span>{formatearMoneda(totales.subtotal, totales.moneda)}</span>
+                      {documento.convertirDolares && documento.tipoCambio > 0 && (
+                        <span
+                          style={{
+                            borderLeft: '1px solid #b5bac0',
+                            paddingLeft: 10,
+                            minWidth: 74,
+                            textAlign: 'right',
+                            color: '#374151',
+                          }}
+                        >
+                          {formatearMoneda(totales.subtotal / documento.tipoCambio, 'USD')}
+                        </span>
+                      )}
                     </div>
-                    <div className="total-row iva">
+                    <div
+                      className="total-row iva"
+                      style={
+                        documento.convertirDolares && documento.tipoCambio > 0
+                          ? { display: 'grid', gridTemplateColumns: '1fr auto auto', gap: 10 }
+                          : undefined
+                      }
+                    >
                       <span>IVA ({totales.ivaPorcentaje}%):</span>
                       <span>{formatearMoneda(totales.ivaMonto, totales.moneda)}</span>
+                      {documento.convertirDolares && documento.tipoCambio > 0 && (
+                        <span
+                          style={{
+                            borderLeft: '1px solid #b5bac0',
+                            paddingLeft: 10,
+                            minWidth: 74,
+                            textAlign: 'right',
+                            color: '#374151',
+                          }}
+                        >
+                          {formatearMoneda(totales.ivaMonto / documento.tipoCambio, 'USD')}
+                        </span>
+                      )}
                     </div>
-                    <div className="total-row final">
+                    <div
+                      className="total-row final"
+                      style={
+                        documento.convertirDolares && documento.tipoCambio > 0
+                          ? { display: 'grid', gridTemplateColumns: '1fr auto auto', gap: 10 }
+                          : undefined
+                      }
+                    >
                       <span>TOTAL FINAL:</span>
                       <span>{formatearMoneda(totales.total, totales.moneda)}</span>
+                      {documento.convertirDolares && documento.tipoCambio > 0 && (
+                        <span
+                          style={{
+                            borderLeft: '1px solid #b45309',
+                            paddingLeft: 10,
+                            minWidth: 74,
+                            textAlign: 'right',
+                          }}
+                        >
+                          {formatearMoneda(totales.total / documento.tipoCambio, 'USD')}
+                        </span>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -156,4 +242,4 @@ export const BotaderoPreview: React.FC<BotaderoPreviewProps> = ({ documento, tot
       })}
     </>
   );
-};
+});

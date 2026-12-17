@@ -116,7 +116,7 @@ export class FacturadorDB {
           tipo, variante, consecutivo, fecha_reporte, cliente_nombre,
           subtotal, iva_porcentaje, iva_monto, total, estado,
           version_plantilla, datos_json, ruta_pdf
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'EMITIDO', 1, ?, ?)`,
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'NO PAGO', 1, ?, ?)`,
         [
           input.tipo,
           input.variante ?? 'ESTANDAR',
@@ -144,7 +144,7 @@ export class FacturadorDB {
     }
   }
 
-  public listarDocumentos(tipo?: string, limite = 50): unknown[] {
+  public listarDocumentos(tipo?: string, limite = 1000): unknown[] {
     const sql = tipo
       ? 'SELECT * FROM documentos WHERE tipo = ? ORDER BY id DESC LIMIT ?'
       : 'SELECT * FROM documentos ORDER BY id DESC LIMIT ?';
@@ -161,6 +161,29 @@ export class FacturadorDB {
   public anularDocumento(id: number): void {
     this.db.run("UPDATE documentos SET estado = 'ANULADO' WHERE id = ?", [id]);
     this.persist();
+  }
+
+  public cambiarEstadoPago(id: number, estado: 'PAGO' | 'NO PAGO'): void {
+    this.db.run('UPDATE documentos SET estado = ? WHERE id = ?', [estado, id]);
+    this.persist();
+  }
+
+  public eliminarDocumento(id: number): void {
+    this.db.run('DELETE FROM documentos WHERE id = ?', [id]);
+    this.persist();
+  }
+
+  public reiniciarHistorial(tipo: string): void {
+    this.db.run('BEGIN TRANSACTION');
+    try {
+      this.db.run('DELETE FROM documentos WHERE tipo = ?', [tipo]);
+      this.db.run('UPDATE secuencias SET ultimo_numero = 0 WHERE tipo = ?', [tipo]);
+      this.db.run('COMMIT');
+      this.persist();
+    } catch (err) {
+      this.db.run('ROLLBACK');
+      throw err;
+    }
   }
 
   public backupTo(destDir: string): string | null {

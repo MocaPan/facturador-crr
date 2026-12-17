@@ -133,12 +133,14 @@
 .botadero-table thead th {
   background: #1f2022;
   color: #ffffff;
-  font-size: 8.5pt;
+  font-size: 8.2pt;
   font-weight: 700;
-  padding: 7px 5px;
+  padding: 6px 4px;
   text-align: center;
   border-right: 1px solid #3f4246;
   border-bottom: 2.5px solid #f59e1d;
+  white-space: normal;
+  line-height: 1.15;
 }
 
 .botadero-table thead th:last-child {
@@ -154,19 +156,19 @@
   vertical-align: middle;
 }
 
-.col-fechas { width: 13%; text-align: center; white-space: nowrap; }
+.col-fechas { width: 12%; text-align: center; white-space: nowrap; }
 .col-descripcion {
-  width: 32%;
+  width: 30%;
   text-align: left;
   white-space: normal;
   word-break: break-word;
   overflow-wrap: anywhere;
   line-height: 1.25;
 }
-.col-cantidad { width: 11%; text-align: center; white-space: nowrap; }
-.col-boleta { width: 12%; text-align: center; white-space: nowrap; }
-.col-precio { width: 16%; text-align: right; white-space: nowrap; }
-.col-total { width: 16%; text-align: right; font-weight: 600; white-space: nowrap; }
+.col-cantidad { width: 10%; text-align: center; white-space: nowrap; }
+.col-boleta { width: 11%; text-align: center; white-space: nowrap; }
+.col-precio { width: 20%; text-align: right; white-space: nowrap; }
+.col-total { width: 17%; text-align: right; font-weight: 600; white-space: nowrap; }
 
 .bottom-section {
   display: grid;
