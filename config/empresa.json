@@ -1,0 +1,9 @@
+{
+  "nombre": "Constructora Rojas y Rojas",
+  "nombreCorto": "CRR Constructora",
+  "direccion": "Alajuela, San Antonio, Ciruelas, Costa Rica • Calle Marginal Sur",
+  "correo": "cmorales@construryr.com",
+  "ivaPorcentaje": 13,
+  "monedaPorDefecto": "CRC",
+  "logoPath": "LOGO.png"
+}

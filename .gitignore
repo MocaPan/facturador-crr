@@ -1,0 +1,16 @@
+# Dependencias y artefactos de compilación
+node_modules/
+dist/
+dist-electron/
+release/
+
+# Base de datos local y respaldos
+*.db
+*.db-wal
+*.db-shm
+
+# Logs y temporales
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
