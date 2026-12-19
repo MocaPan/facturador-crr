@@ -20,9 +20,21 @@ body {
 
 .app-shell {
   display: grid;
-  grid-template-columns: 470px 1fr;
+  grid-template-columns: var(--editor-width, 540px) 6px 1fr;
   height: 100vh;
   overflow: hidden;
+}
+
+.split-resizer {
+  background: #d1d5db;
+  cursor: col-resize;
+  transition: background 120ms ease;
+  position: relative;
+}
+
+.split-resizer:hover,
+.split-resizer:active {
+  background: var(--crr-orange);
 }
 
 .editor-pane {
@@ -97,15 +109,26 @@ body {
 }
 
 .field-group input,
+.field-group select,
 .field-group textarea {
+  width: 100%;
+  max-width: 100%;
   border: 1px solid #d1d5db;
   border-radius: 6px;
   padding: 7px 9px;
   font-size: 13px;
   font-family: inherit;
+  box-sizing: border-box;
+  background: #ffffff;
+}
+
+.field-group textarea {
+  resize: vertical;
+  min-height: 68px;
 }
 
 .field-group input:focus,
+.field-group select:focus,
 .field-group textarea:focus {
   outline: 2px solid rgba(245, 158, 29, 0.35);
   border-color: var(--crr-orange);

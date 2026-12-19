@@ -1,10 +1,22 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import empresaConfig from '../config/empresa.json';
+import { HomeSelector, type ModuloActivo } from './components/HomeSelector';
 import { calcularTotalesDocumento } from './core/domain/calculos';
 import type { DocumentoResumen } from './core/types/documento';
 import { esFechaValida, normalizarFecha, sanitizarNombreArchivo } from './core/utils/formatters';
 import { BotaderoEditor, type MensajeEstado } from './modules/botadero/BotaderoEditor';
 import { BotaderoPreview } from './modules/botadero/BotaderoPreview';
+import { ProformaEditor } from './modules/proforma/ProformaEditor';
+import { ProformaPreview } from './modules/proforma/ProformaPreview';
+import { ProformaSetup } from './modules/proforma/ProformaSetup';
+import contactosConfig from '../config/contactos.json';
+import {
+  crearLineaProforma,
+  DEFAULT_COLUMNAS_BASE,
+  proformaDocumentoSchema,
+  type ProformaDocumento,
+  type ProformaLinea,
+} from './modules/proforma/proforma.schema';
 
 const HistorialModal = lazy(() =>
   import('./modules/botadero/HistorialModal').then((m) => ({ default: m.HistorialModal }))
@@ -41,8 +53,68 @@ function crearDocumentoInicial(consecutivo = '00001'): BotaderoDocumento {
   };
 }
 
+function crearProformaInicial(consecutivo = 'PF-00001'): ProformaDocumento {
+  return {
+    consecutivo,
+    consecutivoManual: false,
+    fecha: hoyFormateado(),
+    clienteNombre: '',
+    proyectoNombre: '',
+    proyectoUbicacion: '',
+    mostrarPresentacion: true,
+    saludo: 'Estimados señores:',
+    mostrarCondiciones: true,
+    condiciones:
+      'Vigencia de la oferta: ___ días naturales a partir de la fecha.\nForma de pago: ___% de adelanto y ___% contra entrega de avance de obra.',
+    mostrarAclaraciones: true,
+    aclaraciones:
+      'Precios indicados en colones costarricenses (₡).\nEl plazo de ejecución inicia tras recibir el anticipo y la orden de inicio.',
+    mostrarIncluye: true,
+    incluye:
+      'Mano de obra calificada, supervisión técnica y herramienta menor.\nMateriales constructivos según el detalle del presupuesto.',
+    mostrarNoIncluye: true,
+    noIncluye:
+      'Permisos municipales, planos, pólizas o trámites institucionales.\nTrabajos adicionales no contemplados en el desglose.',
+    mostrarContacto: true,
+    contactoId: contactosConfig.defaultContactoId,
+    aplicarIva: true,
+    mostrarColumnaIva: false,
+    ivaPorcentaje: empresaConfig.ivaPorcentaje,
+    moneda: 'CRC',
+    mostrarAmbasMonedas: false,
+    tipoCambio: obtenerTipoCambioGuardado(),
+    columnasBase: DEFAULT_COLUMNAS_BASE,
+    columnasExtra: [],
+    seccionesExtra: [],
+    lineas: [crearLineaProforma(0)],
+  };
+}
+
 export default function App() {
+  const [moduloActivo, setModuloActivo] = useState<ModuloActivo>('HOME');
+  const [proformaConfigurada, setProformaConfigurada] = useState(false);
+  const [editorWidth, setEditorWidth] = useState<number>(() => {
+    const saved = localStorage.getItem('crr_editor_width');
+    const parsed = saved ? parseInt(saved, 10) : NaN;
+    return Number.isFinite(parsed) && parsed >= 380 && parsed <= 900 ? parsed : 540;
+  });
+
+  const handleStartResize = (e: React.MouseEvent) => {
+    e.preventDefault();
+    const onMove = (moveEvent: MouseEvent) => {
+      const next = Math.min(900, Math.max(380, moveEvent.clientX));
+      setEditorWidth(next);
+      localStorage.setItem('crr_editor_width', String(next));
+    };
+    const onUp = () => {
+      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('mouseup', onUp);
+    };
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onUp);
+  };
   const [documento, setDocumento] = useState<BotaderoDocumento>(() => crearDocumentoInicial());
+  const [proforma, setProforma] = useState<ProformaDocumento>(() => crearProformaInicial());
   const [exportando, setExportando] = useState(false);
   const [mensajeEstado, setMensajeEstado] = useState<MensajeEstado | null>(null);
   const [historialAbierto, setHistorialAbierto] = useState(false);
@@ -62,6 +134,9 @@ export default function App() {
     api.getProximoConsecutivo('BOTADERO').then((next) => {
       setDocumento((prev) => ({ ...prev, consecutivo: next }));
     });
+    api.getProximoConsecutivo('PROFORMA').then((next) => {
+      setProforma((prev) => ({ ...prev, consecutivo: next }));
+    });
   }, []);
 
   const totales = useMemo(
@@ -75,6 +150,19 @@ export default function App() {
         documento.moneda
       ),
     [documento.lineas, documento.ivaPorcentaje, documento.moneda]
+  );
+
+  const totalesProforma = useMemo(
+    () =>
+      calcularTotalesDocumento(
+        proforma.lineas.map((l) => ({
+          cantidad: l.cantidad,
+          precioUnitario: l.precioUnitario,
+        })),
+        proforma.aplicarIva ? proforma.ivaPorcentaje : 0,
+        proforma.moneda
+      ),
+    [proforma.lineas, proforma.aplicarIva, proforma.ivaPorcentaje, proforma.moneda]
   );
 
   const handleAgregarLinea = () => {
@@ -194,6 +282,102 @@ export default function App() {
     setDocumento(crearDocumentoInicial(next));
   };
 
+  const handleAgregarLineaProforma = () => {
+    setProforma((prev) => ({
+      ...prev,
+      lineas: [...prev.lineas, crearLineaProforma(prev.lineas.length)],
+    }));
+  };
+
+  const handleEliminarLineaProforma = (id: string) => {
+    setProforma((prev) => ({
+      ...prev,
+      lineas: prev.lineas.length > 1 ? prev.lineas.filter((l) => l.id !== id) : prev.lineas,
+    }));
+  };
+
+  const handleLimpiarFilasProforma = () => {
+    setProforma((prev) => ({
+      ...prev,
+      lineas: [crearLineaProforma(0)],
+    }));
+  };
+
+  const handleActualizarLineaProforma = (
+    id: string,
+    campo: keyof ProformaLinea,
+    valor: string | number
+  ) => {
+    setProforma((prev) => ({
+      ...prev,
+      lineas: prev.lineas.map((l) => (l.id === id ? { ...l, [campo]: valor } : l)),
+    }));
+  };
+
+  const handleExportarProformaPdf = async () => {
+    setMensajeEstado(null);
+    const validacion = proformaDocumentoSchema.safeParse(proforma);
+    if (!validacion.success) {
+      setMensajeEstado({
+        tipo: 'error',
+        texto: validacion.error.errors[0]?.message ?? 'Revise los campos obligatorios.',
+      });
+      return;
+    }
+
+    const api = (window as unknown as { electronAPI?: {
+      emitirYExportarPdf: (p: unknown) => Promise<{ ok: boolean; consecutivo?: string; rutaPdf?: string; error?: string }>;
+      getProximoConsecutivo: (tipo: string) => Promise<string>;
+    } }).electronAPI;
+
+    if (!api) {
+      window.print();
+      return;
+    }
+
+    setExportando(true);
+    try {
+      const nombreCliente = proforma.clienteNombre.trim() || 'Machote';
+      const nombreSugerido = `${proforma.consecutivo}_${sanitizarNombreArchivo(nombreCliente)}.pdf`;
+      const res = await api.emitirYExportarPdf({
+        tipo: 'PROFORMA',
+        consecutivoManual: proforma.consecutivoManual ? proforma.consecutivo : null,
+        fechaReporte: proforma.fecha,
+        clienteNombre: nombreCliente,
+        subtotal: totalesProforma.subtotal,
+        ivaPorcentaje: totalesProforma.ivaPorcentaje,
+        ivaMonto: totalesProforma.ivaMonto,
+        total: totalesProforma.total,
+        datosJson: JSON.stringify({ documento: proforma, totales: totalesProforma }),
+        nombreArchivoSugerido: nombreSugerido,
+        elegirUbicacionPuntual: true,
+      });
+
+      if (res.ok) {
+        setMensajeEstado({
+          tipo: 'ok',
+          texto: `Oferta ${res.consecutivo} guardada en: ${res.rutaPdf}`,
+        });
+        const siguiente = await api.getProximoConsecutivo('PROFORMA');
+        setProforma((prev) => ({ ...prev, consecutivo: siguiente, consecutivoManual: false }));
+      } else {
+        setMensajeEstado({
+          tipo: 'error',
+          texto: res.error ?? 'No se pudo exportar el PDF.',
+        });
+      }
+    } finally {
+      setExportando(false);
+    }
+  };
+
+  const handleNuevaProforma = async () => {
+    setMensajeEstado(null);
+    const api = (window as unknown as { electronAPI?: { getProximoConsecutivo: (tipo: string) => Promise<string> } }).electronAPI;
+    const next = api ? await api.getProximoConsecutivo('PROFORMA') : 'PF-00001';
+    setProforma(crearProformaInicial(next));
+  };
+
   const handleAbrirHistorial = async () => {
     setHistorialAbierto(true);
     const api = (window as unknown as {
@@ -202,7 +386,8 @@ export default function App() {
     if (!api) return;
     setCargandoHistorial(true);
     try {
-      const docs = await api.listarDocumentos('BOTADERO');
+      const tipo = moduloActivo === 'PROFORMA' ? 'PROFORMA' : 'BOTADERO';
+      const docs = await api.listarDocumentos(tipo);
       setHistorialDocs(docs);
     } finally {
       setCargandoHistorial(false);
@@ -296,27 +481,92 @@ export default function App() {
     }
   };
 
-  return (
-    <main className="app-shell">
-      <BotaderoEditor
-        documento={documento}
-        totales={totales}
-        clientesSugeridos={clientesSugeridos}
-        exportando={exportando}
-        mensajeEstado={mensajeEstado}
-        onChangeDocumento={setDocumento}
-        onAgregarLinea={handleAgregarLinea}
-        onEliminarLinea={handleEliminarLinea}
-        onLimpiarFilas={handleLimpiarFilas}
-        onActualizarLinea={handleActualizarLinea}
-        onExportarPdf={handleExportarPdf}
-        onNuevoReporte={handleNuevoReporte}
-        onAbrirHistorial={handleAbrirHistorial}
+  if (moduloActivo === 'HOME') {
+    return (
+      <HomeSelector
+        onSeleccionar={(modulo) => {
+          setMensajeEstado(null);
+          if (modulo === 'PROFORMA') setProformaConfigurada(false);
+          setModuloActivo(modulo);
+        }}
       />
+    );
+  }
 
-      <section className="preview-pane">
-        <BotaderoPreview documento={documento} totales={totales} />
-      </section>
+  if (moduloActivo === 'PROFORMA' && !proformaConfigurada) {
+    return (
+      <ProformaSetup
+        documento={proforma}
+        onChangeDocumento={setProforma}
+        onContinuar={() => setProformaConfigurada(true)}
+        onVolverMenu={() => setModuloActivo('HOME')}
+      />
+    );
+  }
+
+  return (
+    <main
+      className="app-shell"
+      style={{ '--editor-width': `${editorWidth}px` } as React.CSSProperties}
+    >
+      {moduloActivo === 'BOTADERO' ? (
+        <>
+          <BotaderoEditor
+            documento={documento}
+            totales={totales}
+            clientesSugeridos={clientesSugeridos}
+            exportando={exportando}
+            mensajeEstado={mensajeEstado}
+            onChangeDocumento={setDocumento}
+            onAgregarLinea={handleAgregarLinea}
+            onEliminarLinea={handleEliminarLinea}
+            onLimpiarFilas={handleLimpiarFilas}
+            onActualizarLinea={handleActualizarLinea}
+            onExportarPdf={handleExportarPdf}
+            onNuevoReporte={handleNuevoReporte}
+            onAbrirHistorial={handleAbrirHistorial}
+            onVolverMenu={() => setModuloActivo('HOME')}
+          />
+
+          <div
+            className="split-resizer"
+            onMouseDown={handleStartResize}
+            title="Arrastrar para ajustar el ancho del formulario"
+          />
+
+          <section className="preview-pane">
+            <BotaderoPreview documento={documento} totales={totales} />
+          </section>
+        </>
+      ) : (
+        <>
+          <ProformaEditor
+            documento={proforma}
+            totales={totalesProforma}
+            exportando={exportando}
+            mensajeEstado={mensajeEstado}
+            onVolverMenu={() => setModuloActivo('HOME')}
+            onChangeDocumento={setProforma}
+            onAgregarLinea={handleAgregarLineaProforma}
+            onEliminarLinea={handleEliminarLineaProforma}
+            onLimpiarFilas={handleLimpiarFilasProforma}
+            onActualizarLinea={handleActualizarLineaProforma}
+            onExportarPdf={handleExportarProformaPdf}
+            onNuevoDocumento={handleNuevaProforma}
+            onAbrirHistorial={handleAbrirHistorial}
+          />
+
+          <div
+            className="split-resizer"
+            onMouseDown={handleStartResize}
+            title="Arrastrar para ajustar el ancho del formulario"
+          />
+
+          <section className="preview-pane">
+            <ProformaPreview documento={proforma} totales={totalesProforma} />
+          </section>
+        </>
+      )}
 
       {historialAbierto && (
         <Suspense fallback={null}>

@@ -1,0 +1,19 @@
+{
+  "contactos": [
+    {
+      "id": "luis-rojas",
+      "nombre": "Luis Rojas Badilla",
+      "telefono": "8988 8431",
+      "correo": "crojasyrojas@gmail.com",
+      "etiqueta": "Propuestas / Coordinación"
+    },
+    {
+      "id": "oficina-crr",
+      "nombre": "Oficina CRR",
+      "telefono": "",
+      "correo": "cmorales@construryr.com",
+      "etiqueta": "Oficina / Botadero"
+    }
+  ],
+  "defaultContactoId": "luis-rojas"
+}
