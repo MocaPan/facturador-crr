@@ -26,7 +26,7 @@ interface BotaderoEditorProps {
   onExportarPdf: () => void;
   onNuevoReporte: () => void;
   onAbrirHistorial: () => void;
-  onVolverMenu?: () => void;
+  onVolverMenu: () => void;
 }
 
 export const BotaderoEditor: React.FC<BotaderoEditorProps> = ({
@@ -87,16 +87,14 @@ export const BotaderoEditor: React.FC<BotaderoEditorProps> = ({
     <aside className="editor-pane">
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div>
-          {onVolverMenu && (
-            <button
-              type="button"
-              className="btn"
-              style={{ padding: '3px 8px', fontSize: 11.5, marginBottom: 6 }}
-              onClick={onVolverMenu}
-            >
-              ← Menú
-            </button>
-          )}
+          <button
+            type="button"
+            className="btn"
+            style={{ padding: '3px 8px', fontSize: 11.5, marginBottom: 6 }}
+            onClick={onVolverMenu}
+          >
+            ← Menú
+          </button>
           <h2 style={{ margin: 0, fontSize: 16 }}>Reporte Recibidor de Tierra</h2>
           <span style={{ fontSize: 12, color: '#6b7280' }}>Botadero CRR</span>
         </div>

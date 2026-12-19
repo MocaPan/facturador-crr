@@ -74,19 +74,42 @@ export function ProformaPreview({ documento, totales }: ProformaPreviewProps) {
   const bloquesSuperiores: BloqueSuperior[] = [];
 
   if (documento.mostrarPresentacion) {
+    const rawTexto =
+      documento.textoPresentacion ||
+      'Nuestra empresa tiene el agrado de presentar al cliente {{cliente}} la siguiente propuesta formal para la ejecución del proyecto de construcción {{proyecto}}, ubicado en {{ubicacion}}, con su respectivo alcance, condiciones comerciales y desglose económico:';
+    const partes = rawTexto.split(/(\{\{cliente\}\}|\{\{proyecto\}\}|\{\{ubicacion\}\})/g);
+
     bloquesSuperiores.push({
       id: 'presentacion',
-      lineas: 4,
+      lineas: 4 + Math.max(0, Math.ceil(rawTexto.length / 95) - 2),
       node: (
         <section className="pf-presentacion">
           {documento.saludo.trim() && <p>{documento.saludo}</p>}
           <p>
-            Nuestra empresa tiene el agrado de presentar al cliente{' '}
-            <span className="pf-blank pf-blank-wide">{documento.clienteNombre}</span> la siguiente
-            propuesta formal para la ejecución del proyecto de construcción{' '}
-            <span className="pf-blank pf-blank-wide">{documento.proyectoNombre}</span>, ubicado en{' '}
-            <span className="pf-blank">{documento.proyectoUbicacion}</span>, con su respectivo
-            alcance, condiciones comerciales y desglose económico:
+            {partes.map((parte, idx) => {
+              if (parte === '{{cliente}}') {
+                return (
+                  <span key={idx} className="pf-blank pf-blank-wide">
+                    {documento.clienteNombre}
+                  </span>
+                );
+              }
+              if (parte === '{{proyecto}}') {
+                return (
+                  <span key={idx} className="pf-blank pf-blank-wide">
+                    {documento.proyectoNombre}
+                  </span>
+                );
+              }
+              if (parte === '{{ubicacion}}') {
+                return (
+                  <span key={idx} className="pf-blank">
+                    {documento.proyectoUbicacion}
+                  </span>
+                );
+              }
+              return <span key={idx}>{parte}</span>;
+            })}
           </p>
         </section>
       ),
@@ -314,71 +337,8 @@ export function ProformaPreview({ documento, totales }: ProformaPreviewProps) {
             </header>
 
             <div className="pf-body">
-              {esPrimera && (
-                <>
-                  {documento.mostrarPresentacion && (
-                    <section className="pf-presentacion">
-                      {documento.saludo.trim() && <p>{documento.saludo}</p>}
-                      <p>
-                        Nuestra empresa tiene el agrado de presentar al cliente{' '}
-                        <span className="pf-blank pf-blank-wide">{documento.clienteNombre}</span> la
-                        siguiente propuesta formal para la ejecución del proyecto de construcción{' '}
-                        <span className="pf-blank pf-blank-wide">{documento.proyectoNombre}</span>,
-                        ubicado en <span className="pf-blank">{documento.proyectoUbicacion}</span>,
-                        con su respectivo alcance, condiciones comerciales y desglose económico:
-                      </p>
-                    </section>
-                  )}
-
-                  {documento.mostrarCondiciones && (
-                    <section className="pf-section">
-                      <h2 className="pf-section-title">CONDICIONES</h2>
-                      <ul className="pf-list">
-                        {condicionesItems.map((item, idx) => (
-                          <li key={idx}>{item}</li>
-                        ))}
-                      </ul>
-                    </section>
-                  )}
-
-                  {documento.mostrarAclaraciones && (
-                    <section className="pf-section">
-                      <h2 className="pf-section-title">ACLARACIONES</h2>
-                      <ul className="pf-list">
-                        {aclaracionesItems.map((item, idx) => (
-                          <li key={idx}>{item}</li>
-                        ))}
-                      </ul>
-                    </section>
-                  )}
-
-                  {mostrarGridIncluye && (
-                    <div className={`pf-two-col ${soloUnoIncluye ? 'single' : ''}`}>
-                      {documento.mostrarIncluye && (
-                        <section className="pf-section">
-                          <h2 className="pf-section-title">OFERTA INCLUYE</h2>
-                          <ul className="pf-list">
-                            {incluyeItems.map((item, idx) => (
-                              <li key={idx}>{item}</li>
-                            ))}
-                          </ul>
-                        </section>
-                      )}
-
-                      {documento.mostrarNoIncluye && (
-                        <section className="pf-section">
-                          <h2 className="pf-section-title">OFERTA NO INCLUYE</h2>
-                          <ul className="pf-list">
-                            {noIncluyeItems.map((item, idx) => (
-                              <li key={idx}>{item}</li>
-                            ))}
-                          </ul>
-                        </section>
-                      )}
-                    </div>
-                  )}
-                </>
-              )}
+              {esPrimera &&
+                bloquesSuperiores.map((b) => <div key={b.id}>{b.node}</div>)}
 
               <div className="pf-table-wrap">
                 <img

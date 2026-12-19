@@ -63,6 +63,8 @@ function crearProformaInicial(consecutivo = 'PF-00001'): ProformaDocumento {
     proyectoUbicacion: '',
     mostrarPresentacion: true,
     saludo: 'Estimados señores:',
+    textoPresentacion:
+      'Nuestra empresa tiene el agrado de presentar al cliente {{cliente}} la siguiente propuesta formal para la ejecución del proyecto de construcción {{proyecto}}, ubicado en {{ubicacion}}, con su respectivo alcance, condiciones comerciales y desglose económico:',
     mostrarCondiciones: true,
     condiciones:
       'Vigencia de la oferta: ___ días naturales a partir de la fecha.\nForma de pago: ___% de adelanto y ___% contra entrega de avance de obra.',

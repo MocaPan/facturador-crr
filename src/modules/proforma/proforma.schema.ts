@@ -54,6 +54,11 @@ export const proformaDocumentoSchema = z.object({
   // Secciones opcionales (controladas por checkboxes)
   mostrarPresentacion: z.boolean().default(true),
   saludo: z.string().default('Estimados señores:'),
+  textoPresentacion: z
+    .string()
+    .default(
+      'Nuestra empresa tiene el agrado de presentar al cliente {{cliente}} la siguiente propuesta formal para la ejecución del proyecto de construcción {{proyecto}}, ubicado en {{ubicacion}}, con su respectivo alcance, condiciones comerciales y desglose económico:'
+    ),
 
   mostrarCondiciones: z.boolean().default(true),
   condiciones: z

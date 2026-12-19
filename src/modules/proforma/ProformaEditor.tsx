@@ -335,6 +335,17 @@ export function ProformaEditor({
               />
             </div>
             <div className="field-group">
+              <label htmlFor="pf-presentacion-texto">
+                Texto de presentación (usa {'{{cliente}}'}, {'{{proyecto}}'}, {'{{ubicacion}}'})
+              </label>
+              <textarea
+                id="pf-presentacion-texto"
+                rows={4}
+                value={documento.textoPresentacion}
+                onChange={(e) => update('textoPresentacion', e.target.value)}
+              />
+            </div>
+            <div className="field-group">
               <label htmlFor="pf-cliente">Cliente</label>
               <input
                 id="pf-cliente"
