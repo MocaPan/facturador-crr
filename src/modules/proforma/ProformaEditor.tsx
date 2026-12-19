@@ -350,7 +350,17 @@ export function ProformaEditor({
               <input
                 id="pf-cliente"
                 type="text"
-                placeholder="Dejar en blanco para estilo machote"
+                placeholder={
+                  documento.textoPresentacion.includes('{{cliente}}')
+                    ? 'Dejar en blanco para estilo machote'
+                    : 'Bloqueado: agrega {{cliente}} en el texto'
+                }
+                disabled={!documento.textoPresentacion.includes('{{cliente}}')}
+                style={{
+                  background: !documento.textoPresentacion.includes('{{cliente}}')
+                    ? '#f3f4f6'
+                    : undefined,
+                }}
                 value={documento.clienteNombre}
                 onChange={(e) => update('clienteNombre', e.target.value)}
               />
@@ -361,7 +371,17 @@ export function ProformaEditor({
                 <input
                   id="pf-proyecto"
                   type="text"
-                  placeholder="Opcional"
+                  placeholder={
+                    documento.textoPresentacion.includes('{{proyecto}}')
+                      ? 'Opcional'
+                      : 'Bloqueado: falta {{proyecto}}'
+                  }
+                  disabled={!documento.textoPresentacion.includes('{{proyecto}}')}
+                  style={{
+                    background: !documento.textoPresentacion.includes('{{proyecto}}')
+                      ? '#f3f4f6'
+                      : undefined,
+                  }}
                   value={documento.proyectoNombre}
                   onChange={(e) => update('proyectoNombre', e.target.value)}
                 />
@@ -371,7 +391,17 @@ export function ProformaEditor({
                 <input
                   id="pf-ubicacion"
                   type="text"
-                  placeholder="Opcional"
+                  placeholder={
+                    documento.textoPresentacion.includes('{{ubicacion}}')
+                      ? 'Opcional'
+                      : 'Bloqueado: falta {{ubicacion}}'
+                  }
+                  disabled={!documento.textoPresentacion.includes('{{ubicacion}}')}
+                  style={{
+                    background: !documento.textoPresentacion.includes('{{ubicacion}}')
+                      ? '#f3f4f6'
+                      : undefined,
+                  }}
                   value={documento.proyectoUbicacion}
                   onChange={(e) => update('proyectoUbicacion', e.target.value)}
                 />
@@ -460,7 +490,13 @@ export function ProformaEditor({
               <button
                 type="button"
                 className="btn"
-                style={{ padding: '6px 9px', fontSize: 12 }}
+                style={{
+                  padding: '6px 9px',
+                  fontSize: 12,
+                  background: '#fef2f2',
+                  borderColor: '#fca5a5',
+                  color: '#dc2626',
+                }}
                 title="Eliminar sección"
                 onClick={() =>
                   update(
@@ -526,14 +562,21 @@ export function ProformaEditor({
             <button
               type="button"
               className="btn"
-              onClick={() =>
+              disabled={documento.columnasExtra.length >= 5}
+              title={
+                documento.columnasExtra.length >= 5
+                  ? 'Máximo 5 columnas extra por hoja'
+                  : 'Agregar columna extra'
+              }
+              onClick={() => {
+                if (documento.columnasExtra.length >= 5) return;
                 update('columnasExtra', [
                   ...documento.columnasExtra,
                   crearColumnaExtra(documento.columnasExtra.length),
-                ])
-              }
+                ]);
+              }}
             >
-              + Columna
+              + Columna ({documento.columnasExtra.length}/5)
             </button>
             {documento.columnasExtra.length > 0 && (
               <button
@@ -569,7 +612,13 @@ export function ProformaEditor({
                   <button
                     type="button"
                     className="btn"
-                    style={{ padding: '6px 9px', fontSize: 12 }}
+                    style={{
+                      padding: '6px 9px',
+                      fontSize: 12,
+                      background: '#fef2f2',
+                      borderColor: '#fca5a5',
+                      color: '#dc2626',
+                    }}
                     title="Eliminar columna"
                     onClick={() =>
                       update('columnasBase', {
@@ -617,7 +666,13 @@ export function ProformaEditor({
             <button
               type="button"
               className="btn"
-              style={{ padding: '6px 9px', fontSize: 12 }}
+              style={{
+                padding: '6px 9px',
+                fontSize: 12,
+                background: '#fef2f2',
+                borderColor: '#fca5a5',
+                color: '#dc2626',
+              }}
               onClick={() =>
                 update(
                   'columnasExtra',
@@ -673,7 +728,13 @@ export function ProformaEditor({
               <button
                 type="button"
                 className="btn"
-                style={{ padding: '2px 7px', fontSize: 11 }}
+                style={{
+                  padding: '2px 7px',
+                  fontSize: 11,
+                  background: '#fef2f2',
+                  borderColor: '#fca5a5',
+                  color: '#dc2626',
+                }}
                 onClick={() => onEliminarLinea(linea.id)}
               >
                 ✕
@@ -694,11 +755,31 @@ export function ProformaEditor({
                 <input
                   id={`pf-fila-${idx}-1`}
                   type="text"
-                  placeholder="Unidad"
+                  list="pf-unidades-sugeridas"
+                  placeholder="Unidad (ej. m², m³, un)"
                   value={linea.unidad}
                   onChange={(e) => onActualizarLinea(linea.id, 'unidad', e.target.value)}
                   onKeyDown={(e) => handleEnterFila(e, idx, 1)}
                 />
+                {idx === 0 && (
+                  <datalist id="pf-unidades-sugeridas">
+                    <option value="m²" />
+                    <option value="m³" />
+                    <option value="ml" />
+                    <option value="un" />
+                    <option value="gl" />
+                    <option value="kg" />
+                    <option value="ton" />
+                    <option value="hr" />
+                    <option value="día" />
+                    <option value="viaje" />
+                    <option value="pza" />
+                    <option value="lote" />
+                    <option value="m" />
+                    <option value="lt" />
+                    <option value="sac" />
+                  </datalist>
+                )}
               </div>
               <div className="field-group">
                 <input
@@ -729,6 +810,23 @@ export function ProformaEditor({
                 />
               </div>
             </div>
+            {documento.mostrarColumnaIva && (
+              <div className="field-group">
+                <label style={{ fontSize: 11 }}>
+                  IVA ({documento.moneda === 'USD' ? '$' : '₡'})
+                </label>
+                <input
+                  type="number"
+                  min="0"
+                  step="any"
+                  placeholder="IVA manual"
+                  value={linea.ivaManual || ''}
+                  onChange={(e) =>
+                    onActualizarLinea(linea.id, 'ivaManual', parseFloat(e.target.value) || 0)
+                  }
+                />
+              </div>
+            )}
             {documento.columnasExtra.length > 0 && (
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
                 {documento.columnasExtra.map((col, colIdx) => (

@@ -30,11 +30,16 @@ function formatMonto(valor: number): string {
   }).format(valor);
 }
 
-function chunkLineas(lineas: ProformaLinea[], size: number): ProformaLinea[][] {
+function chunkLineas(
+  lineas: ProformaLinea[],
+  primeraPaginaSize: number,
+  siguientesPaginasSize: number
+): ProformaLinea[][] {
   if (lineas.length === 0) return [[]];
   const pages: ProformaLinea[][] = [];
-  for (let i = 0; i < lineas.length; i += size) {
-    pages.push(lineas.slice(i, i + size));
+  pages.push(lineas.slice(0, primeraPaginaSize));
+  for (let i = primeraPaginaSize; i < lineas.length; i += siguientesPaginasSize) {
+    pages.push(lineas.slice(i, i + siguientesPaginasSize));
   }
   return pages;
 }
@@ -88,24 +93,30 @@ export function ProformaPreview({ documento, totales }: ProformaPreviewProps) {
           <p>
             {partes.map((parte, idx) => {
               if (parte === '{{cliente}}') {
-                return (
-                  <span key={idx} className="pf-blank pf-blank-wide">
+                return documento.clienteNombre.trim() ? (
+                  <span key={idx} className="pf-filled">
                     {documento.clienteNombre}
                   </span>
+                ) : (
+                  <span key={idx} className="pf-blank pf-blank-wide" />
                 );
               }
               if (parte === '{{proyecto}}') {
-                return (
-                  <span key={idx} className="pf-blank pf-blank-wide">
+                return documento.proyectoNombre.trim() ? (
+                  <span key={idx} className="pf-filled">
                     {documento.proyectoNombre}
                   </span>
+                ) : (
+                  <span key={idx} className="pf-blank pf-blank-wide" />
                 );
               }
               if (parte === '{{ubicacion}}') {
-                return (
-                  <span key={idx} className="pf-blank">
+                return documento.proyectoUbicacion.trim() ? (
+                  <span key={idx} className="pf-filled">
                     {documento.proyectoUbicacion}
                   </span>
+                ) : (
+                  <span key={idx} className="pf-blank" />
                 );
               }
               return <span key={idx}>{parte}</span>;
@@ -249,14 +260,15 @@ export function ProformaPreview({ documento, totales }: ProformaPreviewProps) {
   }
   if (paginaActual.length > 0) paginasTexto.push(paginaActual);
 
-  const paginasTabla = chunkLineas(documento.lineas, FILAS_POR_PAGINA_PROFORMA);
+  const primeraTablaSize = paginasTexto.length > 1 ? 22 : 10;
+  const paginasTabla = chunkLineas(documento.lineas, primeraTablaSize, 22);
   const ultimaPaginaTextoCabeConTabla =
     paginasTexto.length === 1 && lineasActuales <= MAX_LINEAS_CON_TABLA;
   const paginasSoloTexto = ultimaPaginaTextoCabeConTabla ? [] : paginasTexto;
   const totalPaginas = paginasSoloTexto.length + paginasTabla.length;
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 20, alignItems: 'center' }}>
+    <div className="pf-pages">
       {paginasSoloTexto.map((bloques, idx) => (
         <article
           key={`texto-${idx}`}
@@ -274,7 +286,7 @@ export function ProformaPreview({ documento, totales }: ProformaPreviewProps) {
               <div className="pf-company">{empresaConfig.nombre.toUpperCase()}</div>
               <div className="pf-cedula">
                 Cédula Jurídica:{' '}
-                {(empresaConfig as { cedulaJuridica?: string }).cedulaJuridica ?? '3-102-73444011'}
+                {(empresaConfig as { cedulaJuridica?: string }).cedulaJuridica ?? '3-102-734440'}
               </div>
               <div className="pf-meta">
                 <div className="pf-meta-row">
@@ -321,7 +333,7 @@ export function ProformaPreview({ documento, totales }: ProformaPreviewProps) {
                 <div className="pf-cedula">
                   Cédula Jurídica:{' '}
                   {(empresaConfig as { cedulaJuridica?: string }).cedulaJuridica ??
-                    '3-102-73444011'}
+                    '3-102-734440'}
                 </div>
                 <div className="pf-meta">
                   <div className="pf-meta-row">
@@ -380,9 +392,7 @@ export function ProformaPreview({ documento, totales }: ProformaPreviewProps) {
                   <tbody>
                     {lineasPagina.map((linea) => {
                       const subtotalLinea = calcularTotalLinea(linea.cantidad, linea.precioUnitario);
-                      const ivaLinea = mostrarColIva
-                        ? subtotalLinea * (documento.ivaPorcentaje / 100)
-                        : 0;
+                      const ivaLinea = mostrarColIva ? linea.ivaManual || 0 : 0;
                       const totalLinea = subtotalLinea + ivaLinea;
                       return (
                         <tr key={linea.id}>

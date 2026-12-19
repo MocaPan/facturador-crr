@@ -1,6 +1,6 @@
 {
   "name": "crr-facturador",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Sistema de facturación y reportes local para Constructora Rojas y Rojas (CRR Constructora)",
   "main": "dist-electron/main.js",
   "scripts": {

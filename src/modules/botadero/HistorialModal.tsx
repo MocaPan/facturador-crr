@@ -4,6 +4,7 @@ import { formatearMoneda } from '../../core/utils/formatters';
 
 interface HistorialModalProps {
   abierto: boolean;
+  tipo?: 'BOTADERO' | 'PROFORMA';
   documentos: DocumentoResumen[];
   cargando: boolean;
   onCerrar: () => void;
@@ -20,6 +21,7 @@ const ITEMS_POR_PAGINA = 40;
 
 export const HistorialModal: React.FC<HistorialModalProps> = ({
   abierto,
+  tipo = 'BOTADERO',
   documentos,
   cargando,
   onCerrar,
@@ -134,8 +136,12 @@ export const HistorialModal: React.FC<HistorialModalProps> = ({
           }}
         >
           <div>
-            <h3 style={{ margin: 0, fontSize: 17 }}>Historial de Reportes</h3>
-            <span style={{ fontSize: 12, color: '#6b7280' }}>Últimos reportes registrados</span>
+            <h3 style={{ margin: 0, fontSize: 17 }}>
+              {tipo === 'PROFORMA' ? 'Historial de Propuestas / Ofertas' : 'Historial de Reportes'}
+            </h3>
+            <span style={{ fontSize: 12, color: '#6b7280' }}>
+              {tipo === 'PROFORMA' ? 'Últimas propuestas registradas' : 'Últimos reportes registrados'}
+            </span>
           </div>
 
           <input

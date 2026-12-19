@@ -3,6 +3,13 @@
   margin: 0;
 }
 
+.pf-pages {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  align-items: center;
+}
+
 .pf-paper {
   position: relative;
   width: 215.9mm;
@@ -24,13 +31,16 @@
   justify-content: space-between;
   align-items: flex-start;
   gap: 16px;
-  padding-bottom: 7px;
-  border-bottom: 2px solid #f28c00;
+  padding-bottom: 0;
+  margin-bottom: 2px;
+  border-bottom: 2px solid #f59e1d;
 }
 
 .pf-logo {
-  width: 155px;
+  width: 56mm;
   height: auto;
+  margin-top: 0;
+  margin-bottom: -62px;
   object-fit: contain;
   display: block;
 }
@@ -40,11 +50,12 @@
   display: flex;
   flex-direction: column;
   align-items: flex-end;
+  line-height: 1.1;
 }
 
 .pf-title {
   margin: 0;
-  font-size: 18pt;
+  font-size: 16pt;
   font-weight: 800;
   letter-spacing: 0.5px;
   color: #1c1c1c;
@@ -55,22 +66,24 @@
   margin-top: 2px;
   font-size: 10.5pt;
   font-weight: 700;
-  color: #1c1c1c;
+  color: #e59017;
 }
 
 .pf-cedula {
-  margin-top: 1px;
+  margin-top: 3px;
+  margin-bottom: 4px;
   font-size: 8.5pt;
   color: #4b5563;
 }
 
 .pf-meta {
-  margin-top: 8px;
-  font-size: 9pt;
+  margin-top: 2px;
+  font-size: 8.8pt;
+  line-height: 1.25;
   color: #1c1c1c;
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 4px;
   min-width: 165px;
 }
 
@@ -132,6 +145,11 @@
   min-width: 190px;
 }
 
+.pf-filled {
+  font-weight: 600;
+  color: #111827;
+}
+
 .pf-section {
   display: flex;
   flex-direction: column;
@@ -186,11 +204,12 @@
 
 .pf-watermark {
   position: absolute;
-  top: 52%;
+  top: 72%;
   left: 50%;
   transform: translate(-50%, -50%);
-  width: 240px;
-  opacity: 0.06;
+  width: 92mm;
+  opacity: 0.08;
+  filter: grayscale(100%);
   pointer-events: none;
   z-index: 0;
 }
@@ -201,6 +220,7 @@
   width: 100%;
   border-collapse: collapse;
   font-size: 8.6pt;
+  text-transform: uppercase;
 }
 
 .pf-table thead {
@@ -239,10 +259,10 @@
 }
 
 .pf-table td {
-  padding: 6.5px 8px;
+  padding: 4px 8px;
   border-bottom: 1px solid #d1d5db;
-  vertical-align: top;
-  min-height: 22px;
+  vertical-align: middle;
+  height: 24px;
   overflow-wrap: anywhere;
   word-break: break-word;
 }
@@ -331,10 +351,25 @@
 }
 
 @media print {
+  .pf-pages {
+    display: block !important;
+    gap: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
   .pf-paper {
     box-shadow: none;
     margin: 0;
     width: 215.9mm;
+    height: 279.4mm;
     min-height: 279.4mm;
+    max-height: 279.4mm;
+    overflow: hidden;
+  }
+
+  .pf-paper:not(:last-child) {
+    page-break-after: always;
+    break-after: page;
   }
 }

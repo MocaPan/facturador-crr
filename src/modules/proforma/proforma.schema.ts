@@ -17,10 +17,11 @@ export const proformaLineaSchema = z.object({
   unidad: z.string().default(''),
   cantidad: z.number().finite().min(0).default(0),
   precioUnitario: z.number().finite().min(0).default(0),
+  ivaManual: z.number().finite().min(0).default(0),
   valoresExtra: z.record(z.string(), z.string()).default({}),
 });
 
-export const FILAS_POR_PAGINA_PROFORMA = 12;
+export const FILAS_POR_PAGINA_PROFORMA = 8;
 
 export const columnaDefaultConfigSchema = z.object({
   visible: z.boolean().default(true),
@@ -101,7 +102,7 @@ export const proformaDocumentoSchema = z.object({
 
   // Columnas base (renombrables / ocultables) y personalizadas
   columnasBase: columnasBaseSchema.default(DEFAULT_COLUMNAS_BASE),
-  columnasExtra: z.array(columnaExtraSchema).default([]),
+  columnasExtra: z.array(columnaExtraSchema).max(5).default([]),
   seccionesExtra: z.array(seccionExtraSchema).default([]),
 
   lineas: z.array(proformaLineaSchema).min(1, 'Agregue al menos una fila'),
@@ -127,6 +128,7 @@ export function crearLineaProforma(index: number): ProformaLinea {
     unidad: '',
     cantidad: 0,
     precioUnitario: 0,
+    ivaManual: 0,
     valoresExtra: {},
   };
 }

@@ -154,18 +154,33 @@ export default function App() {
     [documento.lineas, documento.ivaPorcentaje, documento.moneda]
   );
 
-  const totalesProforma = useMemo(
-    () =>
-      calcularTotalesDocumento(
-        proforma.lineas.map((l) => ({
-          cantidad: l.cantidad,
-          precioUnitario: l.precioUnitario,
-        })),
-        proforma.aplicarIva ? proforma.ivaPorcentaje : 0,
-        proforma.moneda
-      ),
-    [proforma.lineas, proforma.aplicarIva, proforma.ivaPorcentaje, proforma.moneda]
-  );
+  const totalesProforma = useMemo(() => {
+    const base = calcularTotalesDocumento(
+      proforma.lineas.map((l) => ({
+        cantidad: l.cantidad,
+        precioUnitario: l.precioUnitario,
+      })),
+      proforma.aplicarIva && !proforma.mostrarColumnaIva ? proforma.ivaPorcentaje : 0,
+      proforma.moneda
+    );
+
+    if (proforma.mostrarColumnaIva) {
+      const ivaSum = proforma.lineas.reduce((acc, l) => acc + (l.ivaManual || 0), 0);
+      return {
+        ...base,
+        ivaMonto: Math.round((ivaSum + Number.EPSILON) * 100) / 100,
+        total: Math.round((base.subtotal + ivaSum + Number.EPSILON) * 100) / 100,
+      };
+    }
+
+    return base;
+  }, [
+    proforma.lineas,
+    proforma.aplicarIva,
+    proforma.mostrarColumnaIva,
+    proforma.ivaPorcentaje,
+    proforma.moneda,
+  ]);
 
   const handleAgregarLinea = () => {
     setDocumento((prev) => ({
@@ -398,18 +413,29 @@ export default function App() {
 
   const handleCargarDocumento = (doc: DocumentoResumen) => {
     try {
-      const parsed = JSON.parse(doc.datos_json) as { documento?: BotaderoDocumento };
+      const parsed = JSON.parse(doc.datos_json) as {
+        documento?: BotaderoDocumento | ProformaDocumento;
+      };
       if (parsed.documento) {
-        setDocumento(parsed.documento);
-        setMensajeEstado({
-          tipo: 'ok',
-          texto: `Reporte ${doc.consecutivo ?? ''} cargado desde el historial.`,
-        });
+        if (doc.tipo === 'PROFORMA') {
+          setProforma(parsed.documento as ProformaDocumento);
+          setProformaConfigurada(true);
+          setMensajeEstado({
+            tipo: 'ok',
+            texto: `Propuesta ${doc.consecutivo ?? ''} cargada desde el historial.`,
+          });
+        } else {
+          setDocumento(parsed.documento as BotaderoDocumento);
+          setMensajeEstado({
+            tipo: 'ok',
+            texto: `Reporte ${doc.consecutivo ?? ''} cargado desde el historial.`,
+          });
+        }
       }
     } catch {
       setMensajeEstado({
         tipo: 'error',
-        texto: 'No se pudo leer el snapshot del reporte.',
+        texto: 'No se pudo leer el snapshot del documento.',
       });
     }
     setHistorialAbierto(false);
@@ -424,7 +450,8 @@ export default function App() {
     }).electronAPI;
     if (!api) return;
     await api.cambiarEstadoPago(id, nuevoEstado);
-    const docs = await api.listarDocumentos('BOTADERO');
+    const tipo = moduloActivo === 'PROFORMA' ? 'PROFORMA' : 'BOTADERO';
+    const docs = await api.listarDocumentos(tipo);
     setHistorialDocs(docs);
   };
 
@@ -437,7 +464,8 @@ export default function App() {
     }).electronAPI;
     if (!api) return;
     await api.eliminarDocumento(id);
-    const docs = await api.listarDocumentos('BOTADERO');
+    const tipo = moduloActivo === 'PROFORMA' ? 'PROFORMA' : 'BOTADERO';
+    const docs = await api.listarDocumentos(tipo);
     setHistorialDocs(docs);
   };
 
@@ -574,6 +602,7 @@ export default function App() {
         <Suspense fallback={null}>
           <HistorialModal
             abierto={historialAbierto}
+            tipo={moduloActivo === 'PROFORMA' ? 'PROFORMA' : 'BOTADERO'}
             documentos={historialDocs}
             cargando={cargandoHistorial}
             onCerrar={() => setHistorialAbierto(false)}

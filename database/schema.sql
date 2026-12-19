@@ -20,6 +20,10 @@ VALUES ('BOTADERO', '', 0, 5);
 INSERT OR IGNORE INTO secuencias (tipo, prefijo, ultimo_numero, digitos)
 VALUES ('PROFORMA', 'PF-', 0, 5);
 
+-- Inicializar secuencia PROFORMA en 0 para que el primer consecutivo emitido sea PF-00001
+INSERT OR IGNORE INTO secuencias (tipo, prefijo, ultimo_numero, digitos)
+VALUES ('PROFORMA', 'PF-', 0, 5);
+
 CREATE TABLE IF NOT EXISTS documentos (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     tipo TEXT NOT NULL,
