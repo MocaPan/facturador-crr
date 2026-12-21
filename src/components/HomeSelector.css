@@ -1,0 +1,204 @@
+@keyframes crr-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.home-screen {
+  position: relative;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 24px;
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  overflow: hidden;
+  background-color: #1c1f24;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+.home-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(24, 27, 32, 0.58) 0%,
+    rgba(24, 27, 32, 0.72) 100%
+  );
+  backdrop-filter: blur(2px);
+  z-index: 0;
+}
+
+.home-content {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 820px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.home-header {
+  text-align: center;
+  margin-bottom: 36px;
+  animation: crr-fade-up 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.home-logo {
+  width: 220px;
+  max-width: 70vw;
+  height: auto;
+  margin-bottom: 14px;
+  filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.35));
+}
+
+.home-title {
+  margin: 0;
+  font-size: 32px;
+  font-weight: 800;
+  letter-spacing: 0.3px;
+  color: #ffffff;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.4);
+}
+
+.home-subtitle {
+  margin: 8px 0 0;
+  font-size: 15px;
+  color: rgba(255, 255, 255, 0.86);
+}
+
+.home-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  width: 100%;
+}
+
+@media (max-width: 680px) {
+  .home-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.home-card {
+  position: relative;
+  text-align: left;
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  border-top: 5px solid #f59e1d;
+  border-radius: 16px;
+  padding: 28px 26px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.24);
+  transition:
+    transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 240ms ease,
+    background-color 240ms ease;
+  animation: crr-fade-up 560ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.home-card:nth-child(1) {
+  animation-delay: 80ms;
+}
+
+.home-card:nth-child(2) {
+  border-top-color: #1f2022;
+  animation-delay: 160ms;
+}
+
+.home-card:hover {
+  transform: translateY(-6px);
+  background: #ffffff;
+  box-shadow:
+    0 22px 46px rgba(0, 0, 0, 0.32),
+    0 0 0 1px rgba(245, 158, 29, 0.35);
+}
+
+.home-card:nth-child(2):hover {
+  box-shadow:
+    0 22px 46px rgba(0, 0, 0, 0.32),
+    0 0 0 1px rgba(31, 32, 34, 0.28);
+}
+
+.home-card:active {
+  transform: translateY(-2px) scale(0.985);
+}
+
+.home-card-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  background: rgba(245, 158, 29, 0.14);
+  color: #d97706;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), background-color 240ms ease;
+}
+
+.home-card:nth-child(2) .home-card-icon {
+  background: rgba(31, 32, 34, 0.08);
+  color: #1f2022;
+}
+
+.home-card:hover .home-card-icon {
+  transform: scale(1.08);
+  background: rgba(245, 158, 29, 0.24);
+}
+
+.home-card:nth-child(2):hover .home-card-icon {
+  background: rgba(31, 32, 34, 0.15);
+}
+
+.home-card-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 800;
+  color: #1c1c1c;
+}
+
+.home-card-desc {
+  margin: 0;
+  font-size: 13.8px;
+  color: #4b5563;
+  line-height: 1.5;
+  flex: 1;
+}
+
+.home-card-cta {
+  margin-top: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #d97706;
+}
+
+.home-card:nth-child(2) .home-card-cta {
+  color: #1f2022;
+}
+
+.home-card-arrow {
+  display: inline-block;
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.home-card:hover .home-card-arrow {
+  transform: translateX(5px);
+}

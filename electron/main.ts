@@ -1,5 +1,4 @@
 import { app, BrowserWindow, dialog, ipcMain, Menu } from 'electron';
-import { autoUpdater } from 'electron-updater';
 import fs from 'node:fs';
 import path from 'node:path';
 import { FacturadorDB } from './db';
@@ -55,17 +54,6 @@ app.whenReady().then(() => {
   Menu.setApplicationMenu(null);
   const dbPromise = getDbInstance();
   createWindow();
-
-  if (app.isPackaged) {
-    setTimeout(() => {
-      autoUpdater.autoDownload = true;
-      autoUpdater.autoInstallOnAppQuit = true;
-      autoUpdater.on('update-downloaded', () => {
-        autoUpdater.quitAndInstall(false, true);
-      });
-      autoUpdater.checkForUpdatesAndNotify();
-    }, 4000);
-  }
 
   ipcMain.handle('db:get-proximo-consecutivo', async (_evt, tipo: string) => {
     const database = await dbPromise;
