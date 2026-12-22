@@ -1,4 +1,5 @@
-import contactosConfig from '../../../config/contactos.json';
+import { useEffect, useState } from 'react';
+import { cargarContactos, guardarContactos, type ContactoItem } from './contactosStorage';
 import type { ResultadoTotales } from '../../core/types/documento';
 import { formatearMoneda } from '../../core/utils/formatters';
 import type { MensajeEstado } from '../botadero/BotaderoEditor';
@@ -78,6 +79,47 @@ export function ProformaEditor({
 }: ProformaEditorProps) {
   const update = <K extends keyof ProformaDocumento>(campo: K, valor: ProformaDocumento[K]) => {
     onChangeDocumento({ ...documento, [campo]: valor });
+  };
+
+  const [contactos, setContactos] = useState<ContactoItem[]>(() => cargarContactos());
+  const [configContactosAbierto, setConfigContactosAbierto] = useState(false);
+  const [nuevoContactoNombre, setNuevoContactoNombre] = useState('');
+  const [nuevoContactoTel, setNuevoContactoTel] = useState('');
+  const [nuevoContactoCorreo, setNuevoContactoCorreo] = useState('');
+
+  useEffect(() => {
+    const sync = () => setContactos(cargarContactos());
+    window.addEventListener('crr-contactos-updated', sync);
+    return () => window.removeEventListener('crr-contactos-updated', sync);
+  }, []);
+
+  const agregarContacto = () => {
+    const nombre = nuevoContactoNombre.trim();
+    const correo = nuevoContactoCorreo.trim();
+    if (!nombre || !correo) return;
+    const nuevo: ContactoItem = {
+      id: `contacto-${Date.now()}`,
+      nombre,
+      telefono: nuevoContactoTel.trim(),
+      correo,
+    };
+    const next = [...contactos, nuevo];
+    setContactos(next);
+    guardarContactos(next);
+    update('contactoId', nuevo.id);
+    setNuevoContactoNombre('');
+    setNuevoContactoTel('');
+    setNuevoContactoCorreo('');
+  };
+
+  const eliminarContacto = (id: string) => {
+    if (contactos.length <= 1) return;
+    const next = contactos.filter((c) => c.id !== id);
+    setContactos(next);
+    guardarContactos(next);
+    if (documento.contactoId === id) {
+      update('contactoId', next[0].id);
+    }
   };
 
   const totalCamposFila = 4 + documento.columnasExtra.length;
@@ -528,18 +570,110 @@ export function ProformaEditor({
 
         {documento.mostrarContacto && (
           <div className="field-group">
-            <label htmlFor="pf-contacto">Contacto de coordinación (config/contactos.json)</label>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <label htmlFor="pf-contacto">Contacto de coordinación</label>
+              <button
+                type="button"
+                className="btn"
+                title="Configurar contactos"
+                style={{ padding: '2px 8px', fontSize: 12 }}
+                onClick={() => setConfigContactosAbierto((v) => !v)}
+              >
+                ⚙ Contactos
+              </button>
+            </div>
             <select
               id="pf-contacto"
               value={documento.contactoId}
               onChange={(e) => update('contactoId', e.target.value)}
             >
-              {contactosConfig.contactos.map((c) => (
+              {contactos.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.nombre} — {c.correo}
                 </option>
               ))}
             </select>
+
+            {configContactosAbierto && (
+              <div
+                style={{
+                  marginTop: 6,
+                  padding: 10,
+                  border: '1px solid #d1d5db',
+                  borderRadius: 8,
+                  background: '#f9fafb',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 8,
+                }}
+              >
+                <div style={{ fontSize: 12, fontWeight: 700, color: '#111827' }}>
+                  Administrar contactos
+                </div>
+                {contactos.map((c) => (
+                  <div
+                    key={c.id}
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      gap: 8,
+                      fontSize: 12,
+                      background: '#ffffff',
+                      border: '1px solid #e5e7eb',
+                      borderRadius: 6,
+                      padding: '5px 8px',
+                    }}
+                  >
+                    <div style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      <strong>{c.nombre}</strong>
+                      <div style={{ fontSize: 11, color: '#6b7280' }}>
+                        {c.telefono ? `${c.telefono} • ` : ''}{c.correo}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      className="btn"
+                      disabled={contactos.length <= 1}
+                      style={{ padding: '2px 7px', fontSize: 11.5, color: '#b91c1c' }}
+                      onClick={() => eliminarContacto(c.id)}
+                    >
+                      Eliminar
+                    </button>
+                  </div>
+                ))}
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
+                  <input
+                    type="text"
+                    placeholder="Nombre"
+                    value={nuevoContactoNombre}
+                    onChange={(e) => setNuevoContactoNombre(e.target.value)}
+                  />
+                  <input
+                    type="text"
+                    placeholder="Teléfono (opcional)"
+                    value={nuevoContactoTel}
+                    onChange={(e) => setNuevoContactoTel(e.target.value)}
+                  />
+                </div>
+                <div style={{ display: 'flex', gap: 6 }}>
+                  <input
+                    type="email"
+                    placeholder="Correo electrónico"
+                    value={nuevoContactoCorreo}
+                    onChange={(e) => setNuevoContactoCorreo(e.target.value)}
+                  />
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    disabled={!nuevoContactoNombre.trim() || !nuevoContactoCorreo.trim()}
+                    onClick={agregarContacto}
+                  >
+                    Agregar
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         )}
       </div>

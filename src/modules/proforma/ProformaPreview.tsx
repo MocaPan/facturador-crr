@@ -1,5 +1,6 @@
+import { useEffect, useState } from 'react';
 import empresaConfig from '../../../config/empresa.json';
-import contactosConfig from '../../../config/contactos.json';
+import { cargarContactos, type ContactoItem } from './contactosStorage';
 import { calcularTotalLinea } from '../../core/domain/calculos';
 import type { ResultadoTotales } from '../../core/types/documento';
 import {
@@ -63,9 +64,17 @@ export function ProformaPreview({ documento, totales }: ProformaPreviewProps) {
   const mostrarColIva = documento.mostrarColumnaIva;
   const mostrarIvaEnTotales = documento.aplicarIva;
 
+  const [contactos, setContactos] = useState<ContactoItem[]>(() => cargarContactos());
+
+  useEffect(() => {
+    const sync = () => setContactos(cargarContactos());
+    window.addEventListener('crr-contactos-updated', sync);
+    return () => window.removeEventListener('crr-contactos-updated', sync);
+  }, []);
+
   const contacto =
-    contactosConfig.contactos.find((c) => c.id === documento.contactoId) ??
-    contactosConfig.contactos[0];
+    contactos.find((c) => c.id === documento.contactoId) ??
+    contactos[0];
 
   const estimarLineas = (items: string[], charsPorLinea: number): number =>
     items.reduce((acc, item) => acc + Math.max(1, Math.ceil(item.length / charsPorLinea)), 0);
